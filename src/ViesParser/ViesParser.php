@@ -18,7 +18,7 @@ class ViesParser {
             return false;
         }
 
-        $address = trim($address);
+        $address = trim($this->remove_placeholder_lines($address));
         $vat = trim($vat_number);
         $country_code = substr($vat, 0, 2);
         $newlines = substr_count($address, "\n" );
@@ -287,6 +287,16 @@ class ViesParser {
 
         return false;
 
+    }
+
+    //VIES fills an empty address line with a placeholder like "." (FR: ".\n190 RUE ...\n29200 BREST") - drop lines without any letter or digit,
+    //otherwise the placeholder ends up in the street ("., 190 RUE ...") and shifts the line count
+    private function remove_placeholder_lines($address) {
+        $lines = explode("\n", $address);
+        $kept = array_filter($lines, function ($line) {
+            return trim($line) === '' or preg_match('/[\p{L}\p{N}]/u', $line);
+        });
+        return implode("\n", $kept);
     }
 
     //VIES sometimes returns a line without the expected "ZIP CITY" space separator - address is then unparsable
